@@ -1,34 +1,36 @@
-# SilentSeaIos
-SilentSea iOS terminal and AI app
-# SilentSea iOS
+# SilentSea
 
-SilentSea is a SwiftUI iOS terminal and AI companion app. It provides a
-terminal-style workspace, package status, device pairing guidance, and an
-Apple signing workflow.
+SilentSea a-Shell ke liye Python helper hai. iPhone par a-Shell khol kar
+repository ki `silentsea.py` file chalao:
 
-## Features
-
-- Terminal-style command workspace
-- Built-in commands such as `help`, `echo`, `pwd`, `ls`, `date`, and `python`
-- Python package status view
-- Device pairing and signing checklist
-- Export guidance for signed IPA builds
-
-## Open in Xcode
-
-1. Clone this repository on macOS.
-2. Open `SilentSeaIos.xcodeproj` in Xcode.
-3. Select the `SilentSeaIos` target.
-4. Set your Apple Team under **Signing & Capabilities**.
-5. Choose an iOS Simulator or connected iPhone and press Run.
-
-## Signing an IPA
-
-On macOS, use the helper script:
-
-```bash
-./scripts/build-and-sign.sh
+```sh
+python3 silentsea.py
 ```
 
-The script requires Xcode command-line tools and an Apple Developer Team ID.
-No Apple ID password or certificate private key is stored in the repository.
+Menu se pip status, device pairing ki rehnumai, App ID format check aur IPA
+ki maloomat dekh sakte ho. Commands seedha bhi chala sakte ho:
+
+```sh
+python3 silentsea.py pip
+python3 silentsea.py pairing
+python3 silentsea.py app-id com.meraapp.ios
+python3 silentsea.py ipa-info meraapp.ipa
+python3 silentsea.py sign
+```
+
+## Zaroori iOS pabandiyan
+
+- a-Shell iOS sandbox mein chalta hai. Woh iPhone ki USB/Wi-Fi pairing ya
+  Xcode pairing records ko access nahi kar sakta; pairing Mac par Finder ya
+  Xcode se karni hoti hai.
+- Apple ID password yahan enter ya save nahi hota. App ID aur provisioning
+  profile Apple Developer account se bante hain.
+- IPA ko sign karna a-Shell ke andar mumkin nahi: iOS app ko Apple ki signing
+  tools, certificate aur provisioning profile chahiye. Is project ka `sign`
+  command is pabandi ko saaf batata hai; jhoota successful sign nahi dikhata.
+- a-Shell mein `pip` sirf tab chalega jab installed Python environment mein
+  pip ho. iOS par native extensions wali har package install nahi hoti.
+
+Signed IPA ke liye macOS par Xcode ka **Archive > Distribute App** istemal
+karo. Apna Apple ID password, certificate private key ya provisioning profile
+is repository mein kabhi commit na karo.
