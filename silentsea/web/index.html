@@ -1,0 +1,347 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08110f">
+  <link rel="icon" href="data:,">
+  <title>SilentSea</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #08110f;
+      --panel: #101d1a;
+      --panel-2: #14231f;
+      --line: #263b34;
+      --text: #edf5f1;
+      --muted: #91a69c;
+      --mint: #80e0b4;
+      --blue: #8ac4ff;
+      --orange: #ffc982;
+      --red: #ff9e9e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 80% -10%, #1b3930 0, transparent 42%),
+        var(--bg);
+      color: var(--text);
+      font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    .shell { max-width: 760px; margin: 0 auto; padding: 22px 18px 104px; }
+    header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; }
+    .brand { display: flex; gap: 12px; align-items: center; }
+    .mark {
+      width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center;
+      color: #07120e; font-size: 21px; font-weight: 800;
+      background: linear-gradient(145deg, #b2f5d4, #52b98b);
+      box-shadow: 0 8px 25px #52b98b30;
+    }
+    .brand h1 { margin: 0; font-size: 20px; letter-spacing: -.4px; }
+    .brand p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
+    .runtime {
+      padding: 7px 10px; border: 1px solid var(--line); border-radius: 999px;
+      color: var(--mint); font-size: 11px; white-space: nowrap;
+    }
+    .view { display: none; animation: enter .18s ease-out; }
+    .view.active { display: block; }
+    @keyframes enter { from { opacity: .4; transform: translateY(5px); } to { opacity: 1; transform: none; } }
+    .eyebrow { color: var(--mint); font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+    h2 { margin: 8px 0 7px; font-size: clamp(26px, 7vw, 36px); letter-spacing: -1.1px; }
+    .sub { color: var(--muted); line-height: 1.55; margin: 0; }
+    .hero {
+      border: 1px solid #315346; border-radius: 24px; padding: 24px;
+      background: linear-gradient(145deg, #142923, #0e1a17 70%);
+      position: relative; overflow: hidden;
+    }
+    .hero:after {
+      content: "◉"; position: absolute; right: 18px; top: 18px;
+      font-size: 108px; color: #a0f3ca0b; line-height: 1;
+    }
+    .hero h2 { max-width: 390px; }
+    .hero .sub { max-width: 440px; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; margin-top: 14px; }
+    .card {
+      background: linear-gradient(160deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--line); border-radius: 18px; padding: 17px;
+    }
+    .card.full { grid-column: 1 / -1; }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .icon {
+      width: 38px; height: 38px; display: grid; place-items: center;
+      border-radius: 12px; background: #20372e; color: var(--mint); font-size: 19px;
+    }
+    .card h3 { margin: 14px 0 6px; font-size: 16px; }
+    .card p { color: var(--muted); margin: 0; font-size: 13px; line-height: 1.5; }
+    .status { color: var(--orange); font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .status.ready { color: var(--mint); }
+    .action {
+      width: 100%; min-height: 46px; border: 0; border-radius: 13px; margin-top: 14px;
+      background: var(--mint); color: #092017; font-weight: 750;
+    }
+    .action.secondary { background: #20362e; border: 1px solid #345548; color: var(--mint); }
+    .action:disabled { color: #9aa9a2; background: #29332f; cursor: not-allowed; }
+    .section-title { margin: 24px 0 12px; display: flex; justify-content: space-between; align-items: center; }
+    .section-title h3 { margin: 0; font-size: 16px; }
+    .field-label { display: block; margin: 14px 0 7px; color: var(--muted); font-size: 12px; }
+    input[type="text"] {
+      width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 12px;
+      padding: 0 13px; background: #091310; color: var(--text); outline: none;
+    }
+    input:focus { border-color: #62c698; box-shadow: 0 0 0 3px #62c69820; }
+    .note {
+      margin-top: 14px; padding: 13px 14px; border-radius: 13px;
+      border: 1px solid #675130; background: #241e14; color: #e8c994;
+      font-size: 12px; line-height: 1.55;
+    }
+    .note.info { border-color: #35536b; background: #121e29; color: #b8d8f4; }
+    .result {
+      white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 12px; padding: 12px;
+      border: 1px solid var(--line); border-radius: 12px; background: #091310;
+      color: var(--muted); font: 12px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .rows { display: grid; gap: 9px; margin-top: 14px; }
+    .row { display: flex; justify-content: space-between; gap: 16px; font-size: 13px; }
+    .row span:first-child { color: var(--muted); }
+    .row span:last-child { overflow-wrap: anywhere; text-align: right; }
+    .bottom-nav {
+      position: fixed; z-index: 4; bottom: 0; left: 0; right: 0;
+      padding: 9px 10px calc(9px + env(safe-area-inset-bottom));
+      background: #0b1512ec; backdrop-filter: blur(18px);
+      border-top: 1px solid #253831;
+    }
+    .nav-inner { max-width: 700px; margin: auto; display: grid; grid-template-columns: repeat(4,1fr); }
+    .nav-item {
+      border: 0; background: transparent; color: #7e9389; min-height: 50px; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font-size: 10px;
+    }
+    .nav-item .nav-icon { font-size: 18px; line-height: 1; }
+    .nav-item.active { color: var(--mint); background: #1b3028; }
+    .toast {
+      position: fixed; left: 18px; right: 18px; bottom: 92px; z-index: 6;
+      max-width: 500px; margin: auto; background: #d8f5e6; color: #092017; padding: 13px 15px;
+      border-radius: 13px; box-shadow: 0 10px 30px #0008; font-size: 13px; display: none;
+    }
+    @media (max-width: 420px) {
+      .shell { padding-left: 14px; padding-right: 14px; }
+      .hero { padding: 20px; }
+      .grid { gap: 9px; }
+      .card { padding: 14px; }
+      .runtime { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="brand">
+        <div class="mark">S</div>
+        <div><h1>SilentSea</h1><p>iOS toolkit · private session</p></div>
+      </div>
+      <span class="runtime" id="runtime">LOCAL SESSION</span>
+    </header>
+
+    <section class="view active" id="home">
+      <div class="hero">
+        <span class="eyebrow">a-Shell workspace</span>
+        <h2>iPhone ke zaroori tools, aik jagah.</h2>
+        <p class="sub">Pairing aur app signing ka kaam yahin manage hoga. Abhi UI ka local tools section chalta hai; pairing/signing backend par kaam jaari hai.</p>
+      </div>
+      <div class="section-title"><h3>Jaldi pohanch</h3><span class="status ready">LOCAL</span></div>
+      <div class="grid">
+        <article class="card">
+          <div class="card-head"><span class="icon">⌘</span><span class="status" id="pair-badge">IN PROGRESS</span></div>
+          <h3>Device pairing</h3><p>iOS 27+ direct pairing workflow.</p>
+          <button class="action secondary" data-go="pair">Open pairing</button>
+        </article>
+        <article class="card">
+          <div class="card-head"><span class="icon">✦</span><span class="status" id="sign-badge">IN PROGRESS</span></div>
+          <h3>Sign an IPA</h3><p>Apple ID, App ID aur signing workflow.</p>
+          <button class="action secondary" data-go="sign">Open signing</button>
+        </article>
+      </div>
+      <div class="section-title"><h3>Local environment</h3></div>
+      <article class="card full">
+        <div class="rows" id="runtime-info"><div class="row"><span>Python</span><span>Loading…</span></div></div>
+      </article>
+    </section>
+
+    <section class="view" id="pair">
+      <span class="eyebrow">iOS 27+</span><h2>Pair device</h2>
+      <p class="sub">Direct pairing ko a-Shell mein chalane ke liye device-side protocol aur pairing screen abhi implement ho rahe hain.</p>
+      <article class="card full" style="margin-top:18px">
+        <div class="card-head"><span class="icon">⌘</span><span class="status">NOT READY</span></div>
+        <h3>Pairing abhi available nahi</h3>
+        <p>App is waqt device discover ya pair nahi karegi. SRP/TLV8 protocol foundation maujood hai, lekin pairing server, iOS handshake aur session save karna baqi hai.</p>
+        <div class="note info">Abhi Apple ID, passcode ya verification code yahan enter na karo. Yeh page unhein collect nahi karta.</div>
+      </article>
+    </section>
+
+    <section class="view" id="sign">
+      <span class="eyebrow">IPA signing</span><h2>Sign an app</h2>
+      <p class="sub">IPA signing screen ka layout tayyar hai; Apple ID login aur signing engine abhi available nahi.</p>
+      <article class="card full" style="margin-top:18px">
+        <div class="card-head"><span class="icon">✦</span><span class="status">NOT READY</span></div>
+        <h3>Signing backend abhi ready nahi</h3>
+        <p>Is waqt account login, App ID registration, provisioning profile banana, IPA sign karna ya iPhone par install karna mumkin nahi.</p>
+        <div class="note">Apna Apple ID password, 2FA code, certificate ya private key is UI mein mat dalo. Login form abhi bana hi nahi hai.</div>
+      </article>
+    </section>
+
+    <section class="view" id="tools">
+      <span class="eyebrow">Local tools</span><h2>Tools</h2>
+      <p class="sub">Yeh checks isi iPhone ke a-Shell Python mein chalte hain.</p>
+      <article class="card full" style="margin-top:18px">
+        <div class="card-head"><span class="icon">⌁</span><span class="status ready">READY</span></div>
+        <h3>App ID format check</h3><p>Sirf format verify hota hai; Apple Developer account mein register nahi hoti.</p>
+        <label class="field-label" for="app-id">Bundle ID</label>
+        <input type="text" id="app-id" placeholder="com.meraapp.ios" autocapitalize="off" spellcheck="false">
+        <button class="action" id="check-id">Check App ID</button>
+        <div class="result" id="id-result" hidden></div>
+      </article>
+
+      <article class="card full" style="margin-top:12px">
+        <div class="card-head"><span class="icon">▧</span><span class="status ready">READ ONLY</span></div>
+        <h3>IPA metadata</h3><p>Documents ya SilentSea folder ke andar rakhi IPA ka basic metadata padho.</p>
+        <label class="field-label" for="ipa-path">File path</label>
+        <input type="text" id="ipa-path" placeholder="~/Documents/sample.ipa" autocapitalize="off" spellcheck="false">
+        <button class="action secondary" id="inspect-ipa">Inspect IPA</button>
+        <div class="result" id="ipa-result" hidden></div>
+      </article>
+
+      <article class="card full" style="margin-top:12px">
+        <div class="card-head"><span class="icon">＋</span><span class="status ready">OPTIONAL</span></div>
+        <h3>Python package</h3><p>Package install karne se pehle naam check karo. iOS par native extensions wali pip packages kaam na kar sakti hain.</p>
+        <label class="field-label" for="package">Package name</label>
+        <input type="text" id="package" placeholder="misal: requests" autocapitalize="off" spellcheck="false">
+        <button class="action secondary" id="install-package">pip se install karo</button>
+        <div class="result" id="pip-result" hidden></div>
+      </article>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <div class="nav-inner">
+      <button class="nav-item active" data-go="home"><span class="nav-icon">⌂</span>Home</button>
+      <button class="nav-item" data-go="pair"><span class="nav-icon">⌘</span>Pair</button>
+      <button class="nav-item" data-go="sign"><span class="nav-icon">✦</span>Sign</button>
+      <button class="nav-item" data-go="tools"><span class="nav-icon">⌁</span>Tools</button>
+    </div>
+  </nav>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+    const token = new URLSearchParams(location.search).get("key") || "";
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (char) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+
+    function toast(message) {
+      const box = $("toast");
+      box.textContent = message;
+      box.style.display = "block";
+      clearTimeout(toast.timer);
+      toast.timer = setTimeout(() => { box.style.display = "none"; }, 3200);
+    }
+
+    function navigate(name) {
+      document.querySelectorAll(".view").forEach((view) => view.classList.toggle("active", view.id === name));
+      document.querySelectorAll(".nav-item").forEach((item) => item.classList.toggle("active", item.dataset.go === name));
+      window.scrollTo(0, 0);
+    }
+    document.querySelectorAll("[data-go]").forEach((button) => {
+      button.addEventListener("click", () => navigate(button.dataset.go));
+    });
+
+    async function api(path, data) {
+      const response = await fetch(path, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-SilentSea-Token": token },
+        body: JSON.stringify(data)
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Request nahi chali.");
+      return result;
+    }
+
+    async function loadStatus() {
+      try {
+        const response = await fetch("/api/status", { headers: { "X-SilentSea-Token": token } });
+        const status = await response.json();
+        if (!response.ok) throw new Error(status.error || "Session khatam ho gayi.");
+        $("runtime").textContent = status.runtime.toUpperCase();
+        $("runtime-info").innerHTML = [
+          ["Runtime", status.runtime],
+          ["Python", status.python],
+          ["pip", status.pip],
+          ["Pairing", "Abhi tayyar nahi"],
+          ["IPA signing", "Abhi tayyar nahi"]
+        ].map(([label, value]) =>
+          `<div class="row"><span>${escapeHtml(label)}</span><span>${escapeHtml(value)}</span></div>`
+        ).join("");
+      } catch (error) {
+        toast(error.message);
+      }
+    }
+
+    $("check-id").addEventListener("click", async () => {
+      const box = $("id-result");
+      box.hidden = false;
+      box.textContent = "Check ho raha hai…";
+      try {
+        const result = await api("/api/app-id", { identifier: $("app-id").value.trim() });
+        box.textContent = result.message;
+        box.style.color = result.valid ? "var(--mint)" : "var(--red)";
+      } catch (error) {
+        box.textContent = error.message;
+        box.style.color = "var(--red)";
+      }
+    });
+
+    $("inspect-ipa").addEventListener("click", async () => {
+      const box = $("ipa-result");
+      box.hidden = false;
+      box.textContent = "IPA parhi ja rahi hai…";
+      try {
+        const result = await api("/api/ipa-info", { path: $("ipa-path").value.trim() });
+        const info = result.info;
+        box.textContent = [
+          `App: ${info.name}`,
+          `Bundle ID: ${info.bundleId}`,
+          `Version: ${info.version} (${info.build})`,
+          `Provisioning profile: ${info.hasProvisioningProfile ? "maujood" : "nahi mili"}`,
+          result.message
+        ].join("\n");
+        box.style.color = "var(--text)";
+      } catch (error) {
+        box.textContent = error.message;
+        box.style.color = "var(--red)";
+      }
+    });
+
+    $("install-package").addEventListener("click", async () => {
+      const packageName = $("package").value.trim();
+      if (!packageName || !window.confirm(`pip package "${packageName}" install karne dein?`)) return;
+      const box = $("pip-result");
+      box.hidden = false;
+      box.textContent = "pip chal raha hai…";
+      try {
+        const result = await api("/api/pip-install", { package: packageName });
+        box.textContent = result.output || (result.ok ? "Install mukammal." : "pip install fail hui.");
+        box.style.color = result.ok ? "var(--mint)" : "var(--red)";
+      } catch (error) {
+        box.textContent = error.message;
+        box.style.color = "var(--red)";
+      }
+    });
+
+    loadStatus();
+  </script>
+</body>
+</html>

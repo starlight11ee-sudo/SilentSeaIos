@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
-"""Roman Urdu helper commands for a-Shell; no signing credentials are handled."""
+"""SilentSea's a-Shell browser app and command-line helpers."""
 
 import argparse
-import re
 import subprocess
 import sys
-import zipfile
-from pathlib import Path
-from plistlib import InvalidFileException, loads
+
+from silentsea.core import inspect_ipa, valid_app_id
+from silentsea.ui import run_ui
 
 
 def pip_status(args):
@@ -34,12 +33,7 @@ def pairing_help(_args):
 
 def validate_app_id(args):
     app_id = args.identifier
-    valid = (
-        len(app_id) <= 255
-        and "." in app_id
-        and all(re.fullmatch(r"[A-Za-z0-9-]+", part) for part in app_id.split("."))
-    )
-    if not valid:
+    if not valid_app_id(app_id):
         print(
             "App ID ka format theek nahi. Misal: com.meraapp.ios "
             "(har hissa letters, numbers ya hyphen se ho).",
@@ -52,31 +46,17 @@ def validate_app_id(args):
 
 
 def ipa_info(args):
-    path = Path(args.file)
-    if not path.is_file():
-        print(f"IPA file nahi mili: {path}", file=sys.stderr)
-        return 2
     try:
-        with zipfile.ZipFile(path) as archive:
-            candidates = [
-                name for name in archive.namelist()
-                if re.fullmatch(r"Payload/[^/]+\.app/Info\.plist", name)
-            ]
-            if not candidates:
-                print("IPA mein Payload/*.app/Info.plist nahi mili.", file=sys.stderr)
-                return 2
-            info = loads(archive.read(candidates[0]))
-            app_dir = candidates[0].rsplit("/", 1)[0]
-            has_profile = f"{app_dir}/embedded.mobileprovision" in archive.namelist()
-    except (OSError, zipfile.BadZipFile, InvalidFileException, KeyError) as error:
+        info = inspect_ipa(args.file)
+    except (OSError, ValueError) as error:
         print(f"IPA parhi nahi ja saki: {error}", file=sys.stderr)
         return 2
 
-    print(f"App: {info.get('CFBundleDisplayName') or info.get('CFBundleName', 'maloom nahi')}")
-    print(f"Bundle ID: {info.get('CFBundleIdentifier', 'maloom nahi')}")
-    print(f"Version: {info.get('CFBundleShortVersionString', 'maloom nahi')}")
-    print(f"Build: {info.get('CFBundleVersion', 'maloom nahi')}")
-    print(f"Provisioning profile file: {'maujood' if has_profile else 'nahi mili'}")
+    print(f"App: {info['name']}")
+    print(f"Bundle ID: {info['bundleId']}")
+    print(f"Version: {info['version']}")
+    print(f"Build: {info['build']}")
+    print(f"Provisioning profile file: {'maujood' if info['hasProvisioningProfile'] else 'nahi mili'}")
     print("Yeh basic IPA inspection hai; signature ki validity verify nahi hoti.")
     return 0
 
@@ -115,6 +95,11 @@ def build_parser():
 
     sign_parser = commands.add_parser("sign", help="iOS signing ki pabandi bataye")
     sign_parser.set_defaults(handler=sign_help)
+
+    ui_parser = commands.add_parser("ui", help="a-Shell internal browser mein UI kholo")
+    ui_parser.add_argument("--port", type=int, default=0)
+    ui_parser.add_argument("--serve-only", action="store_true", help=argparse.SUPPRESS)
+    ui_parser.set_defaults(handler=lambda args: run_ui(args.port, args.serve_only))
     return parser
 
 
@@ -160,7 +145,7 @@ def interactive(parser):
 def main():
     parser = build_parser()
     if len(sys.argv) == 1:
-        return interactive(parser)
+        return run_ui()
     if sys.argv[1] == "pip":
         return pip_status(argparse.Namespace(pip_args=sys.argv[2:]))
     args = parser.parse_args()

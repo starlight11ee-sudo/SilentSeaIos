@@ -6,6 +6,8 @@ se copy nahi kiya gaya. Target iOS 27+ aur free Apple ID workflow hai.
 ## Abhi ki halat
 
 - `silentsea.py`: pip, App ID format aur IPA metadata ke helper commands.
+- `silentsea/ui.py` aur `silentsea/web/index.html`: localhost-only mobile UI,
+  a-Shell ke `internalbrowser` mein khulti hai.
 - `silentsea/pairing/`: TLV8 aur SRP pairing ke independent protocol primitives.
 - Abhi direct iPhone pairing, Apple ID sign-in, provisioning, IPA signing aur
   installation ka end-to-end flow tayyar nahi. In features ko complete aur
@@ -13,9 +15,19 @@ se copy nahi kiya gaya. Target iOS 27+ aur free Apple ID workflow hai.
 
 ## Chalao
 
+a-Shell mein repo lao aur UI chalao:
+
 ```sh
+cd ~/Documents
+git clone https://github.com/starlight11ee-sudo/SilentSeaIos.git
+cd SilentSeaIos
 python3 silentsea.py
 ```
+
+Yeh local UI khol kar terminal command ko chalta rakhegi. Band karne ke liye
+a-Shell terminal mein `Ctrl-C` dabao. `python3 silentsea.py ui` bhi wahi UI
+kholega. UI sirf isi device ke `127.0.0.1` par sunti hai aur temporary
+session token use karti hai.
 
 Commands:
 
@@ -24,6 +36,10 @@ python3 silentsea.py pip
 python3 silentsea.py app-id com.meraapp.ios
 python3 silentsea.py ipa-info meraapp.ipa
 ```
+
+UI ke **Tools** tab mein App ID format check, IPA metadata read aur user ki
+tasdeeq ke baad pip package install kiya ja sakta hai. Pairing aur signing tabs
+abhi progress/status dikhate hain; woh actions abhi chalate nahi.
 
 ## Tests
 
