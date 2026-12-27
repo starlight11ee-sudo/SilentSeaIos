@@ -25,10 +25,9 @@ def pip_status(args):
 
 def pairing_help(_args):
     print(
-        "a-Shell iOS sandbox mein hai, is liye device pairing check ya "
-        "pair nahi kar sakta.\n"
-        "iPhone ko Mac se USB/Wi-Fi par joro, phir Finder ya Xcode > "
-        "Devices and Simulators mein Trust/Pair karo."
+        "SilentSea ka direct iOS 27+ pairing flow abhi tayyar nahi hai.\n"
+        "Pairing ke crypto primitives par kaam jaari hai; is command se "
+        "device abhi pair nahi hota."
     )
     return 0
 
@@ -84,11 +83,11 @@ def ipa_info(args):
 
 def sign_help(_args):
     print(
-        "IPA ko a-Shell/iPhone par sign nahi kiya ja sakta. Is ke liye "
-        "macOS par Xcode signing tools, Apple Developer certificate aur "
-        "provisioning profile darkaar hain.\n"
-        "Mac par Xcode > Archive > Distribute App istemal karo. Apple ID "
-        "password ya private key kisi script/service ko mat do."
+        "SilentSea ka Apple ID sign-in aur IPA signing flow abhi tayyar "
+        "nahi hai; is command se IPA sign nahi hoti.\n"
+        "a-Shell mein yeh mumkin hai, magar Apple account, certificate, "
+        "provisioning aur IPA signing protocols implement karne baqi hain. "
+        "Apple ID password ya private key chat mein mat bhejo."
     )
     return 2
 
