@@ -8,10 +8,13 @@ se copy nahi kiya gaya. Target iOS 27+ aur free Apple ID workflow hai.
 - `silentsea.py`: pip, App ID format aur IPA metadata ke helper commands.
 - `silentsea/ui.py` aur `silentsea/web/index.html`: localhost-only mobile UI,
   a-Shell ke `internalbrowser` mein khulti hai.
-- `silentsea/pairing/`: TLV8 aur SRP pairing ke independent protocol primitives.
-- Abhi direct iPhone pairing, Apple ID sign-in, provisioning, IPA signing aur
-  installation ka end-to-end flow tayyar nahi. In features ko complete aur
-  device par test kiye baghair supported nahi kaha jayega.
+- `silentsea/pairing/`: SilentSea ka apna mDNS host, pair-setup exchange,
+  SRP/TLV8/OPACK aur Ed25519/ChaCha cryptography.
+- Pairing ko iOS 27+ physical iPhone par abhi validate nahi kiya. a-Shell mein
+  `cryptography` (Ed25519 aur ChaCha20-Poly1305) hona chahiye; PiP aur Local
+  Network permissions bhi device par test honi baqi hain.
+- Apple ID sign-in, provisioning, IPA signing aur app installation abhi
+  implement nahi hain.
 
 ## Chalao
 

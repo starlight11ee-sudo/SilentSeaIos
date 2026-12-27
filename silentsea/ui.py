@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from silentsea.core import inspect_ipa, valid_app_id
+from silentsea.pairing.host import PairingHost
 
 
 _MAX_BODY = 16 * 1024
@@ -29,6 +30,8 @@ def create_server(port: int = 0, workspace: Path | None = None):
     project_root = Path(workspace or Path(__file__).resolve().parent.parent).resolve()
     documents = (Path.home() / "Documents").resolve()
     page_path = Path(__file__).resolve().parent / "web" / "index.html"
+    pairing_lock = threading.Lock()
+    active_pairing: PairingHost | None = None
 
     class Handler(BaseHTTPRequestHandler):
         server_version = "SilentSea"
@@ -56,6 +59,7 @@ def create_server(port: int = 0, workspace: Path | None = None):
             return hmac.compare_digest(self.headers.get("X-SilentSea-Token", ""), token)
 
         def do_GET(self) -> None:
+            nonlocal active_pairing
             request = urlsplit(self.path)
             if request.path == "/":
                 query_token = parse_qs(request.query).get("key", [""])[0]
@@ -68,6 +72,24 @@ def create_server(port: int = 0, workspace: Path | None = None):
                     self._json(500, {"error": f"UI file nahi parhi ja saki: {error}"})
                     return
                 self._send(200, page, "text/html; charset=utf-8")
+                return
+
+            if request.path == "/api/pairing/status":
+                if not self._authorized():
+                    self._json(403, {"error": "Access nahi mila."})
+                    return
+                with pairing_lock:
+                    pairing = active_pairing
+                result = (
+                    pairing.status()
+                    if pairing is not None
+                    else {
+                        "state": "stopped",
+                        "message": "Pairing abhi start nahi hui.",
+                        "code": None,
+                    }
+                )
+                self._json(200, result)
                 return
 
             if request.path != "/api/status" or not self._authorized():
@@ -100,12 +122,17 @@ def create_server(port: int = 0, workspace: Path | None = None):
                         if result is None
                         else "pip dastiyab nahi"
                     ),
-                    "pairing": "in progress",
+                    "pairing": (
+                        active_pairing.status()["state"]
+                        if active_pairing is not None
+                        else "stopped"
+                    ),
                     "signing": "in progress",
                 },
             )
 
         def do_POST(self) -> None:
+            nonlocal active_pairing
             if not self._authorized():
                 self._json(403, {"error": "Session token ghalat hai."})
                 return
@@ -127,6 +154,31 @@ def create_server(port: int = 0, workspace: Path | None = None):
                 return
 
             request = urlsplit(self.path)
+            if request.path == "/api/pairing/start":
+                with pairing_lock:
+                    if active_pairing is not None and active_pairing.status()["state"] not in ("stopped", "failed", "paired"):
+                        self._json(409, {"error": "Pairing pehle se chal rahi hai."})
+                        return
+                    pairing_dir = Path.home() / "Documents" / "SilentSea"
+                    try:
+                        pairing = PairingHost(pairing_dir)
+                        pairing.start()
+                    except (OSError, RuntimeError, ValueError) as error:
+                        self._json(503, {"error": f"Pairing start nahi hui: {error}"})
+                        return
+                    active_pairing = pairing
+                self._json(200, pairing.status())
+                return
+
+            if request.path == "/api/pairing/stop":
+                with pairing_lock:
+                    pairing = active_pairing
+                if pairing is not None:
+                    pairing.stop()
+                    active_pairing = None
+                self._json(200, {"state": "stopped", "message": "Pairing band kar di."})
+                return
+
             if request.path == "/api/app-id":
                 identifier = payload.get("identifier")
                 if not isinstance(identifier, str) or not valid_app_id(identifier):
@@ -202,6 +254,7 @@ def create_server(port: int = 0, workspace: Path | None = None):
 
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     server.daemon_threads = True
+    server.pairing_cleanup = lambda: _stop_pairing(pairing_lock, lambda: active_pairing)
     return server, token
 
 
@@ -211,6 +264,13 @@ def _is_within(path: Path, root: Path) -> bool:
         return True
     except ValueError:
         return False
+
+
+def _stop_pairing(lock: threading.Lock, get_pairing):
+    with lock:
+        pairing = get_pairing()
+    if pairing is not None:
+        pairing.stop()
 
 
 def run_ui(port: int = 0, serve_only: bool = False) -> int:
@@ -241,6 +301,7 @@ def run_ui(port: int = 0, serve_only: bool = False) -> int:
     except KeyboardInterrupt:
         return 0
     finally:
+        server.pairing_cleanup()
         server.shutdown()
         server.server_close()
         thread.join(timeout=2)

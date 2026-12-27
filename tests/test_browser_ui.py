@@ -64,7 +64,7 @@ class BrowserUITests(unittest.TestCase):
         response = self.get("/api/status", self.token)
         result = json.loads(response.read())
         self.assertIn("python", result)
-        self.assertEqual(result["pairing"], "in progress")
+        self.assertEqual(result["pairing"], "stopped")
         self.assertEqual(result["signing"], "in progress")
 
     def test_app_id_format_endpoint(self):
@@ -109,6 +109,38 @@ class BrowserUITests(unittest.TestCase):
         with self.assertRaises(urllib.error.HTTPError) as error:
             self.post("/api/app-id", {"identifier": "com.example.app"})
         self.assertEqual(error.exception.code, 403)
+
+    def test_pairing_start_status_and_stop_routes(self):
+        class FakePairing:
+            def __init__(self, _path):
+                self.current = {
+                    "state": "discoverable",
+                    "message": "Pair with SilentSea",
+                    "code": None,
+                }
+
+            def start(self):
+                return None
+
+            def status(self):
+                return dict(self.current)
+
+            def stop(self):
+                self.current = {
+                    "state": "stopped",
+                    "message": "Pairing band kar di.",
+                    "code": None,
+                }
+
+        with patch("silentsea.ui.PairingHost", FakePairing):
+            started = self.post("/api/pairing/start", {}, self.token)
+            self.assertEqual(json.loads(started.read())["state"], "discoverable")
+
+            status = self.get("/api/pairing/status", self.token)
+            self.assertEqual(json.loads(status.read())["state"], "discoverable")
+
+            stopped = self.post("/api/pairing/stop", {}, self.token)
+            self.assertEqual(json.loads(stopped.read())["state"], "stopped")
 
     def test_pip_install_rejects_option_injection(self):
         with self.assertRaises(urllib.error.HTTPError) as error:

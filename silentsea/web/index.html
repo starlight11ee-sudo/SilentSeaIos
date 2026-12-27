@@ -150,7 +150,7 @@
       <div class="hero">
         <span class="eyebrow">a-Shell workspace</span>
         <h2>iPhone ke zaroori tools, aik jagah.</h2>
-        <p class="sub">Pairing aur app signing ka kaam yahin manage hoga. Abhi UI ka local tools section chalta hai; pairing/signing backend par kaam jaari hai.</p>
+        <p class="sub">Local tools ready hain, aur iOS 27 pairing host add hua hai. Pairing ko real iPhone par test karna abhi baqi hai; signing abhi bana nahi.</p>
       </div>
       <div class="section-title"><h3>Jaldi pohanch</h3><span class="status ready">LOCAL</span></div>
       <div class="grid">
@@ -173,12 +173,16 @@
 
     <section class="view" id="pair">
       <span class="eyebrow">iOS 27+</span><h2>Pair device</h2>
-      <p class="sub">Direct pairing ko a-Shell mein chalane ke liye device-side protocol aur pairing screen abhi implement ho rahe hain.</p>
+      <p class="sub">a-Shell local pairing host announce karega. Is flow ko real iPhone par abhi verify nahi kiya.</p>
       <article class="card full" style="margin-top:18px">
-        <div class="card-head"><span class="icon">⌘</span><span class="status">NOT READY</span></div>
-        <h3>Pairing abhi available nahi</h3>
-        <p>App is waqt device discover ya pair nahi karegi. SRP/TLV8 protocol foundation maujood hai, lekin pairing server, iOS handshake aur session save karna baqi hai.</p>
-        <div class="note info">Abhi Apple ID, passcode ya verification code yahan enter na karo. Yeh page unhein collect nahi karta.</div>
+        <div class="card-head"><span class="icon">⌘</span><span class="status">DEVICE TEST PENDING</span></div>
+        <h3>iPhone ko pair karo</h3>
+        <p>SilentSea local Wi-Fi par pairing host announce karegi. Developer Mode khol kar iPhone Settings mein pair chuno, phir code khud enter karo.</p>
+        <button class="action" id="start-pairing">Start pairing</button>
+        <button class="action secondary" id="stop-pairing" hidden>Pairing band karo</button>
+        <div class="result" id="pair-result" hidden></div>
+        <div class="note info">Pairing se pehle Settings → Privacy &amp; Security → Developer Mode on karo, aur a-Shell ko Local Network permission do. Start dabane par PiP khulni chahiye; warna pairing shuru nahi hogi.</div>
+        <div class="note">Apna iPhone passcode ya Apple ID yahan mat dalo. Pairing code sirf iPhone ke Settings mein enter karo.</div>
       </article>
     </section>
 
@@ -234,6 +238,8 @@
     </div>
   </nav>
   <div class="toast" id="toast" role="status"></div>
+  <video id="pair-pip" playsinline muted
+    style="position:fixed;left:-1000px;top:0;width:480px;height:270px;opacity:0.01;pointer-events:none"></video>
 
   <script>
     const token = new URLSearchParams(location.search).get("key") || "";
@@ -289,6 +295,96 @@
         toast(error.message);
       }
     }
+
+    const pairVideo = $("pair-pip");
+    let pairCanvas = null;
+    let pairContext = null;
+    let pairPoll = null;
+    let pairState = "stopped";
+
+    function drawPairPip(message, code) {
+      if (!pairContext) return;
+      pairContext.fillStyle = "#08110f";
+      pairContext.fillRect(0, 0, 480, 270);
+      pairContext.fillStyle = "#80e0b4";
+      pairContext.font = "bold 24px sans-serif";
+      pairContext.fillText("SILENTSEA PAIRING", 26, 50);
+      pairContext.fillStyle = "#edf5f1";
+      pairContext.font = "20px sans-serif";
+      pairContext.fillText(String(message || "Settings mein Pair chuno").slice(0, 36), 26, 104);
+      if (code) {
+        pairContext.fillStyle = "#ffffff";
+        pairContext.font = "bold 54px monospace";
+        pairContext.fillText(code, 26, 190);
+      }
+    }
+
+    async function enablePairPip() {
+      if (!document.pictureInPictureEnabled || !pairVideo.requestPictureInPicture || !HTMLCanvasElement.prototype.captureStream) {
+        throw new Error("Is a-Shell browser mein Picture in Picture available nahi; pairing shuru nahi ki.");
+      }
+      pairCanvas = document.createElement("canvas");
+      pairCanvas.width = 480;
+      pairCanvas.height = 270;
+      pairContext = pairCanvas.getContext("2d");
+      drawPairPip("Settings mein Pair with SilentSea chuno", "");
+      pairVideo.srcObject = pairCanvas.captureStream(2);
+      await pairVideo.play();
+      await pairVideo.requestPictureInPicture();
+    }
+
+    async function pollPairing() {
+      try {
+        const response = await fetch("/api/pairing/status", {
+          headers: { "X-SilentSea-Token": token }
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Pairing status nahi mila.");
+        pairState = result.state;
+        const box = $("pair-result");
+        box.hidden = false;
+        box.textContent = result.code
+          ? `${result.message}\n\nPairing code: ${result.code}`
+          : result.message;
+        box.style.color = result.state === "paired" ? "var(--mint)" : "var(--text)";
+        $("start-pairing").hidden = !["stopped", "failed", "paired"].includes(result.state);
+        $("stop-pairing").hidden = ["stopped", "paired"].includes(result.state);
+        drawPairPip(result.message, result.code);
+        if (result.state === "paired" || result.state === "failed" || result.state === "stopped") {
+          clearInterval(pairPoll);
+          pairPoll = null;
+          if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        }
+      } catch (error) {
+        toast(error.message);
+      }
+    }
+
+    $("start-pairing").addEventListener("click", async () => {
+      const button = $("start-pairing");
+      button.disabled = true;
+      try {
+        await enablePairPip();
+        const result = await api("/api/pairing/start", {});
+        pairState = result.state;
+        await pollPairing();
+        if (!pairPoll) pairPoll = setInterval(pollPairing, 1200);
+      } catch (error) {
+        if (document.pictureInPictureElement) await document.exitPictureInPicture();
+        toast(error.message);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    $("stop-pairing").addEventListener("click", async () => {
+      try {
+        await api("/api/pairing/stop", {});
+        await pollPairing();
+      } catch (error) {
+        toast(error.message);
+      }
+    });
 
     $("check-id").addEventListener("click", async () => {
       const box = $("id-result");
