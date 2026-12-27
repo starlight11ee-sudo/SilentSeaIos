@@ -15,14 +15,27 @@ se copy nahi kiya gaya. Target iOS 27+ aur free Apple ID workflow hai.
 
 ## Chalao
 
-a-Shell mein repo lao aur UI chalao:
+a-Shell mein yeh ek hi command chalain (git ki zaroorat nahi):
 
 ```sh
-cd ~/Documents
-git clone https://github.com/starlight11ee-sudo/SilentSeaIos.git
-cd SilentSeaIos
+curl -fsSL https://raw.githubusercontent.com/starlight11ee-sudo/SilentSeaIos/main/install.sh | sh
+```
+
+Install ke baad:
+
+```sh
+cd ~/Documents/SilentSeaIos
 python3 silentsea.py
 ```
+
+Ya seedha:
+
+```sh
+silentsea
+```
+
+`git` command available na ho ya repo clone message aaye, to pehla
+`curl` install command use karein. Git clone required nahi hai.
 
 Yeh local UI khol kar terminal command ko chalta rakhegi. Band karne ke liye
 a-Shell terminal mein `Ctrl-C` dabao. `python3 silentsea.py ui` bhi wahi UI
