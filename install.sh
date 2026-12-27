@@ -13,15 +13,35 @@ else
 fi
 
 mkdir -p "$HOME/Documents"
-if command -v unzip >/dev/null 2>&1; then
-  rm -rf "$INSTALL_DIR"
-  unzip -qo "$ZIP_FILE" -d "$HOME/Documents"
-  mv "$HOME/Documents/SilentSeaIos-main" "$INSTALL_DIR"
-else
-  echo "unzip nahi mila."
-  rm -f "$ZIP_FILE"
-  exit 1
-fi
+rm -rf "$INSTALL_DIR"
+python3 - "$ZIP_FILE" "$HOME/Documents" "$INSTALL_DIR" <<'PY'
+import os
+import shutil
+import sys
+import zipfile
+from pathlib import Path
+
+zip_path = Path(sys.argv[1]).resolve()
+extract_root = Path(sys.argv[2]).resolve()
+install_dir = Path(sys.argv[3]).resolve()
+
+with zipfile.ZipFile(zip_path) as archive:
+    for member in archive.infolist():
+        member_path = (extract_root / member.filename).resolve()
+        try:
+            member_path.relative_to(extract_root)
+        except ValueError:
+            raise SystemExit("ZIP mein unsafe path mila.")
+    archive.extractall(extract_root)
+
+downloaded_dir = extract_root / "SilentSeaIos-main"
+if not downloaded_dir.is_dir():
+    raise SystemExit("Downloaded ZIP mein SilentSeaIos-main folder nahi mila.")
+
+if install_dir.exists():
+    shutil.rmtree(install_dir)
+shutil.move(str(downloaded_dir), str(install_dir))
+PY
 
 rm -f "$ZIP_FILE"
 chmod +x "$INSTALL_DIR/silentsea.py"
